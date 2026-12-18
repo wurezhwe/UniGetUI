@@ -1,0 +1,83 @@
+name: Build and Release (cf-proxy-ex fork)
+
+on:
+  push:
+    tags:
+      - 'cfproxy-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (for example cfproxy-v3.3.7.1)'
+        required: true
+        default: 'cfproxy-v3.3.7.1'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build installer and publish release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          'C:\Program Files (x86)\Inno Setup 6' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/build.ps1 -SkipTests
+
+      - name: Resolve release tag
+        id: release_tag
+        shell: pwsh
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          if ([string]::IsNullOrWhiteSpace($tag)) { throw 'A release tag is required.' }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: UniGetUI-cfproxy-${{ steps.release_tag.outputs.tag }}
+          if-no-files-found: error
+          path: |
+            output/UniGetUI.Installer.x64.exe
+            output/UniGetUI.x64.zip
+            output/checksums.x64.txt
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release_tag.outputs.tag }}
+        run: |
+          $assets = @(
+            'output/UniGetUI.Installer.x64.exe',
+            'output/UniGetUI.x64.zip',
+            'output/checksums.x64.txt'
+          )
+          $notes = @'
+          Automated Windows x64 build of this fork.
+
+          Includes cf-proxy-ex installer/WinGet support, automatic region routing, and GitHub-hosted download routing through cf-proxy-ex from mainland China.
+
+          The installer is unsigned. Windows SmartScreen may ask for confirmation on first run.
+          '@
+          gh release view $env:RELEASE_TAG --repo '${{ github.repository }}' *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG @assets --clobber --repo '${{ github.repository }}'
+          } else {
+            gh release create $env:RELEASE_TAG @assets --target '${{ github.sha }}' --repo '${{ github.repository }}' --title "UniGetUI $env:RELEASE_TAG" --notes $notes
+          }
