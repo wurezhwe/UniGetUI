@@ -78,9 +78,15 @@ namespace UniGetUI.Core.Tools
         /// the proxy's URL-prefix form; all other HTTP clients keep using
         /// <see cref="GenericHttpClientParameters"/>.
         /// </summary>
-        public static HttpClientHandler CreateInstallerDownloadHttpClientHandler()
+        public static HttpClientHandler CreateInstallerDownloadHttpClientHandler(
+            Uri? targetUri = null
+        )
         {
-            if (!CfProxyExRegionRouting.ShouldUseProxy())
+            bool useProxy =
+                targetUri is null
+                    ? CfProxyExRegionRouting.ShouldUseProxy()
+                    : CfProxyExRegionRouting.ShouldUseProxyForUri(targetUri);
+            if (!useProxy)
                 return GenericHttpClientParameters;
 
             return CreateCfProxyExHttpClientHandler();
@@ -539,7 +545,9 @@ namespace UniGetUI.Core.Tools
 
             try
             {
-                using HttpClient client = new(CoreTools.CreateInstallerDownloadHttpClientHandler());
+                using HttpClient client = new(
+                    CoreTools.CreateInstallerDownloadHttpClientHandler(url)
+                );
                 using var request = new HttpRequestMessage(HttpMethod.Head, url);
                 using HttpResponseMessage response = client.Send(request);
                 return response.Content.Headers.ContentLength ?? 0;
@@ -560,7 +568,7 @@ namespace UniGetUI.Core.Tools
                 if (url.IsFile)
                     return Path.GetFileName(url.LocalPath);
 
-                var handler = CoreTools.CreateInstallerDownloadHttpClientHandler();
+                var handler = CoreTools.CreateInstallerDownloadHttpClientHandler(url);
                 handler.AllowAutoRedirect = false;
                 using HttpClient client = new(handler);
                 using var request = new HttpRequestMessage(HttpMethod.Head, url);

@@ -17,9 +17,9 @@ other applications' HTTPS connections.
    URL only: do not append a target URL, query string or fragment.
 4. Enter the deployment's password if it uses one. In the terminal UI, use
    **Set cf-proxy-ex password…**.
-5. **Automatically switch cf-proxy-ex by region** is enabled by default: downloads go directly
-   from mainland China and use cf-proxy-ex from other regions. Disable it to always use
-   cf-proxy-ex whenever the master switch is on.
+5. **Automatically switch cf-proxy-ex by region** is enabled by default: from mainland China
+   non-GitHub downloads go directly and GitHub downloads use cf-proxy-ex; other regions use
+   cf-proxy-ex. Disable it to always use cf-proxy-ex whenever the master switch is on.
 
 The password is stored in the operating system credential vault and is not included in
 settings exports. The URL and enable switch are ordinary settings.
@@ -30,7 +30,13 @@ When **Automatically switch cf-proxy-ex by region** is enabled (the default), Un
 the current public egress country before an installer download or a WinGet manifest
 install/update:
 
-- Mainland China (`CN`): downloads go directly, without cf-proxy-ex.
+- Mainland China (`CN`): non-GitHub downloads go directly, without cf-proxy-ex.
+  - **Exception:** GitHub-hosted files always use cf-proxy-ex from mainland China, because
+    direct GitHub downloads are unreliable there. This covers `github.com`,
+    `*.githubusercontent.com`, `*.githubassets.com`, `*.github.io` and `ghcr.io`.
+  - For WinGet manifest installs/updates, the installer hosts are resolved first. Direct
+    WinGet is used only when every resolved host is outside GitHub; GitHub or unknown hosts
+    use cf-proxy-ex.
 - Any other country or region: downloads go through cf-proxy-ex.
 - If the country cannot be determined (for example all probes fail), cf-proxy-ex is used so
   traffic is not silently bypassed.

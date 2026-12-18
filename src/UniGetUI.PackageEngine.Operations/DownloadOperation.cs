@@ -82,11 +82,16 @@ public class DownloadOperation : AbstractOperation
     /// Creates the HTTP client for the download. Virtual so tests can serve an
     /// in-memory payload without standing up a loopback server.
     /// </summary>
-    protected virtual HttpClient CreateHttpClient() => new(CreateDownloadHandler());
+    protected virtual HttpClient CreateHttpClient(Uri targetUri) =>
+        new(CreateDownloadHandler(targetUri));
 
-    internal static HttpClientHandler CreateDownloadHandler()
+    internal static HttpClientHandler CreateDownloadHandler() => CreateDownloadHandler(null);
+
+    internal static HttpClientHandler CreateDownloadHandler(Uri? targetUri)
     {
-        HttpClientHandler handler = CoreTools.CreateInstallerDownloadHttpClientHandler();
+        HttpClientHandler handler = CoreTools.CreateInstallerDownloadHttpClientHandler(
+            targetUri
+        );
         handler.AutomaticDecompression = DecompressionMethods.None;
         return handler;
     }
@@ -490,7 +495,7 @@ public class DownloadOperation : AbstractOperation
         Line($"Download URL found at {downloadUrl} ", LineType.Information);
         if (File.Exists(partialLocation))
             File.Delete(partialLocation);
-        using HttpClient? httpClient = downloadUrl.IsFile ? null : CreateHttpClient();
+        using HttpClient? httpClient = downloadUrl.IsFile ? null : CreateHttpClient(downloadUrl);
         using HttpRequestMessage? request = httpClient is null ? null : new(HttpMethod.Get, downloadUrl);
         request?.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("identity"));
         using HttpResponseMessage? response =

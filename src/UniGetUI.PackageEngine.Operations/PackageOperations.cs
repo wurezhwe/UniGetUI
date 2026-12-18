@@ -136,6 +136,56 @@ namespace UniGetUI.PackageEngine.Operations
             && winget.SelectedCliToolKind is WinGetCliToolKind.SystemWinGet
             && !Package.Source.IsVirtualManager
             && Package.Source.Name.Equals("winget", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// In automatic region mode, mainland egress uses direct WinGet downloads only when
+        /// the package's installer hosts are known and none of them is GitHub. GitHub files
+        /// are unreliable from mainland China, and an unknown host also uses cf-proxy-ex.
+        /// </summary>
+        private async Task<bool> ShouldUseCfProxyExForWinGetAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            if (
+                await CfProxyExRegionRouting
+                    .ShouldUseProxyAsync(cancellationToken)
+                    .ConfigureAwait(false)
+            )
+                return true;
+
+            string? targetVersion = CfProxyExWinGetManifest.GetTargetVersion(
+                Package,
+                Options,
+                CommandRole
+            );
+            if (targetVersion is null)
+                return true;
+
+            IReadOnlySet<string>? hosts;
+            try
+            {
+                hosts = await Task.Run(
+                        () => WinGet.TryGetInstallerHostsForVersion(Package, targetVersion),
+                        cancellationToken
+                    )
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(
+                    $"Could not resolve installer hosts for {Package.Id} {targetVersion}; using cf-proxy-ex: {ex.Message}"
+                );
+                return true;
+            }
+
+            if (hosts is null || hosts.Count == 0)
+                return true;
+            return hosts.Any(CfProxyExRegionRouting.IsGitHubHost);
+        }
 #endif
 
         protected abstract Task HandleSuccess();
@@ -500,13 +550,12 @@ namespace UniGetUI.PackageEngine.Operations
                 try
                 {
                     if (
-                        !await CfProxyExRegionRouting
-                            .ShouldUseProxyAsync(CancellationToken)
+                        !await ShouldUseCfProxyExForWinGetAsync(CancellationToken)
                             .ConfigureAwait(false)
                     )
                     {
                         Line(
-                            $"cf-proxy-ex automatic region routing selected direct WinGet downloads for {Package.Id}.",
+                            $"cf-proxy-ex automatic region routing selected direct WinGet downloads for {Package.Id} (installer hosts are not GitHub).",
                             LineType.Information
                         );
                         PrepareProcessStartInfo();

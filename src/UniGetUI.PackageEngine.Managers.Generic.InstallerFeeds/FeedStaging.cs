@@ -24,7 +24,9 @@ public static class FeedStaging
         }
 
         log($"Downloading {location}...");
-        using var client = new HttpClient(CoreTools.CreateInstallerDownloadHttpClientHandler());
+        using var client = new HttpClient(
+            CoreTools.CreateInstallerDownloadHttpClientHandler(location)
+        );
         client.DefaultRequestHeaders.UserAgent.ParseAdd(CoreData.UserAgentString);
         using var response = await client.GetAsync(location, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();

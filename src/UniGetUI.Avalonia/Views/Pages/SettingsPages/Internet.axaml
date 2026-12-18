@@ -78,7 +78,7 @@
             <settings:CheckboxCard x:Name="CfProxyExAutoRegionCard"
                                    SettingName="DisableCfProxyExAutoRegion"
                                    Text="{t:Translate Automatically switch cf-proxy-ex by region}"
-                                   Description="{t:Translate Text='Mainland China egress IPs download directly; other regions use cf-proxy-ex. If the region cannot be determined, cf-proxy-ex is used.'}"
+                                   Description="{t:Translate Text='Mainland China egress IPs download non-GitHub files directly; GitHub files and other regions use cf-proxy-ex. If the region cannot be determined, cf-proxy-ex is used.'}"
                                    BorderThickness="1"
                                    CornerRadius="8"
                                    Margin="0,8,0,0"
