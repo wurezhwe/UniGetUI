@@ -282,6 +282,84 @@ internal sealed class WinGetPkgOperationHelper : BasePkgOperationHelper
     }
 
     /// <summary>
+    /// Builds the WinGet command for an install/update driven by a local manifest whose
+    /// InstallerUrl entries point at UniGetUI's cf-proxy-ex-backed local file relay.
+    /// The original manifest hash is intentionally not enforced for this path.
+    /// </summary>
+    internal IReadOnlyList<string> GetCfProxyManifestParameters(
+        IPackage package,
+        InstallOptions options,
+        OperationType operation,
+        string manifestDirectory
+    )
+    {
+        if (operation is not (OperationType.Install or OperationType.Update))
+            throw new InvalidOperationException("Local manifests are only used for install and update.");
+
+        if (operation is OperationType.Update)
+            ApplyOperationOverrides(package, options, operation);
+
+        ApplyInstallerElevationRequirements(package, options, operation);
+        PortableArpEntry? portableEntry = ReadPortableArpEntry(package);
+        ApplyPortableLinkElevation(package, operation, portableEntry);
+
+        List<string> parameters =
+        [
+            operation is OperationType.Install
+                ? Manager.Properties.InstallVerb
+                : Manager.Properties.UpdateVerb,
+            "--manifest",
+            CoreTools.EscapeCommandLineArgument(manifestDirectory),
+            "--accept-source-agreements",
+            "--disable-interactivity",
+        ];
+
+        parameters.AddRange(GetCfProxyManifestSelectionArguments(package, options, operation));
+
+        parameters.Add(options.InteractiveInstallation ? "--interactive" : "--silent");
+
+        if (operation is OperationType.Update)
+        {
+            parameters.Add("--include-unknown");
+            // WinGet rejects --location unless a query/id is also supplied. A manifest
+            // already identifies the package, so let WinGet update it in its installed
+            // location (the portable-entry lookup above is still needed for elevation).
+        }
+        else if (options.CustomInstallLocation != "")
+        {
+            parameters.AddRange(
+                [
+                    "--location",
+                    CoreTools.EscapeCommandLineArgument(options.CustomInstallLocation),
+                ]
+            );
+        }
+
+        parameters.AddRange(["--accept-package-agreements", "--force"]);
+
+        parameters.AddRange(
+            operation is OperationType.Update
+                ? options.CustomParameters_Update
+                : options.CustomParameters_Install
+        );
+        return parameters;
+    }
+
+    internal static IReadOnlyList<string> GetCfProxyManifestSelectionArguments(
+        IPackage package,
+        InstallOptions options,
+        OperationType operation
+    )
+    {
+        List<string> arguments = [];
+        if (GetEffectiveScope(package, options, operation) is { } scope)
+            arguments.AddRange(["--scope", scope]);
+        if (GetEffectiveArchitecture(package, options, operation: operation) is { } architecture)
+            arguments.AddRange(["--architecture", architecture]);
+        return arguments;
+    }
+
+    /// <summary>
     /// Consults the WinGet native installer metadata to detect packages that require (or
     /// prohibit) elevation, and updates <c>package.OverridenOptions.RunAsAdministrator</c>
     /// accordingly. Used by both the local execution path (via

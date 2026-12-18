@@ -52,7 +52,7 @@ Read more in the [Devolutions announcement](https://devolutions.net/blog/2026/03
  - [CLI reference](docs/CLI.md)
  - [IPC reference](docs/IPC.md)
  - [Portable mode](docs/PORTABLE.md)
- - [cf-proxy-ex installer downloads](docs/CF_PROXY_EX.md)
+ - [cf-proxy-ex installer downloads and WinGet support](docs/CF_PROXY_EX.md)
 
 ## Installation
 <p>There are multiple ways to install UniGetUI — choose whichever one you prefer!</p>

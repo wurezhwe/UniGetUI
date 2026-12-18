@@ -59,8 +59,8 @@
 
             <settings:CheckboxCard x:Name="CfProxyExCard"
                                    SettingName="EnableCfProxyEx"
-                                   Text="{t:Translate Use cf-proxy-ex for installer downloads}"
-                                   Description="{t:Translate Text='A URL-prefix proxy for GitHub and other HTTP downloads. This is separate from the custom HTTP proxy above.'}"
+                                   Text="{t:Translate Use cf-proxy-ex for WinGet and installer downloads}"
+                                   Description="{t:Translate Text='Directly downloads installers through a cf-proxy-ex URL-prefix site. WinGet install and update use parsed, rewritten manifests; this is not a system HTTP proxy.'}"
                                    StateChangedCommand="{Binding RefreshCfProxyExEnabledCommand}"
                                    CornerRadius="8,8,0,0"/>
 
@@ -75,7 +75,7 @@
             <ContentControl x:Name="CfProxyExPasswordHolder"
                             IsEnabled="{Binding IsCfProxyExEnabled}"/>
 
-            <TextBlock Text="{t:Translate Text='Only downloads handled by UniGetUI use this proxy. Commands run by package managers, such as WinGet install, must use the custom HTTP proxy above instead.'}"
+            <TextBlock Text="{t:Translate Text='WinGet community-repository installs and updates use a temporary rewritten manifest and local file server while cf-proxy-ex is enabled. Original installer hashes and signatures are not verified on that path; download trust relies on the configured proxy site. Unsupported manifests use WinGet normally.'}"
                        TextWrapping="Wrap"
                        Opacity="0.7"
                        FontSize="12"

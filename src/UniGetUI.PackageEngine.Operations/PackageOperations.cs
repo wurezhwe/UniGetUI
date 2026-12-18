@@ -125,6 +125,19 @@ namespace UniGetUI.PackageEngine.Operations
         private readonly string _genericFailureTitle;
         private readonly string _genericFailureMessage;
 
+#if WINDOWS
+        private CfProxyExWinGetManifest? _cfProxyManifest;
+        private bool _cfProxyManifestChecked;
+
+        private bool IsCfProxyManifestCandidate =>
+            Settings.Get(Settings.K.EnableCfProxyEx)
+            && Role is OperationType.Install or OperationType.Update
+            && Package.Manager is WinGet winget
+            && winget.SelectedCliToolKind is WinGetCliToolKind.SystemWinGet
+            && !Package.Source.IsVirtualManager
+            && Package.Source.Name.Equals("winget", StringComparison.OrdinalIgnoreCase);
+#endif
+
         protected abstract Task HandleSuccess();
         protected abstract Task HandleFailure();
         protected abstract void Initialize();
@@ -355,11 +368,39 @@ namespace UniGetUI.PackageEngine.Operations
         {
             bool IsAdmin = CoreTools.IsAdministrator();
             Package.SetTag(PackageTag.OnQueue);
-            var operationParameters = Package.Manager.OperationHelper.GetParameters(
-                Package,
-                Options,
-                CommandRole
-            );
+            IReadOnlyList<string> operationParameters;
+#if WINDOWS
+            if (IsCfProxyManifestCandidate && !_cfProxyManifestChecked)
+            {
+                // PerformOperation resolves the manifest asynchronously and then calls this
+                // method again. This first placeholder prevents normal WinGet parameters from
+                // being prepared before the manifest download has been attempted.
+                process.StartInfo.FileName = Package.Manager.Status.ExecutablePath;
+                process.StartInfo.Arguments = "--version";
+                return;
+            }
+
+            if (
+                _cfProxyManifest is { } manifest
+                && Package.Manager.OperationHelper is WinGetPkgOperationHelper manifestHelper
+            )
+            {
+                operationParameters = manifestHelper.GetCfProxyManifestParameters(
+                    Package,
+                    Options,
+                    CommandRole,
+                    manifest.ManifestDirectory
+                );
+            }
+            else
+#endif
+            {
+                operationParameters = Package.Manager.OperationHelper.GetParameters(
+                    Package,
+                    Options,
+                    CommandRole
+                );
+            }
             var callVector = Package.Manager.Status.OperationCallArgs;
 
             if (RequiresAdminRights() && IsAdmin is false)
@@ -452,6 +493,106 @@ namespace UniGetUI.PackageEngine.Operations
                 }
             );
 
+#if WINDOWS
+            if (IsCfProxyManifestCandidate && !_cfProxyManifestChecked)
+            {
+                _cfProxyManifestChecked = true;
+                try
+                {
+                    CfProxyExWinGetManifestResult result = await CfProxyExWinGetManifest
+                        .PrepareAsync(
+                            Package,
+                            Options,
+                            CommandRole,
+                            message => Line(message, LineType.Information),
+                            CancellationToken
+                        )
+                        .ConfigureAwait(false);
+                    if (
+                        result.Status is CfProxyExWinGetManifestStatus.Prepared
+                        && result.Manifest is not null
+                    )
+                    {
+                        CfProxyExWinGetManifest manifest = result.Manifest;
+                        try
+                        {
+                            WinGet winget = (WinGet)Package.Manager;
+                            IReadOnlyList<string> selectionArguments =
+                                WinGetPkgOperationHelper.GetCfProxyManifestSelectionArguments(
+                                    Package,
+                                    Options,
+                                    CommandRole
+                                );
+                            await manifest
+                                .PrepareSelectedInstallerAsync(
+                                    winget.Status.ExecutablePath,
+                                    winget.Status.ExecutableCallArgs,
+                                    selectionArguments,
+                                    message => Line(message, LineType.Information),
+                                    CancellationToken
+                                )
+                                .ConfigureAwait(false);
+                            _cfProxyManifest = manifest;
+                            Line(
+                                $"Installing {Package.Id} from the WinGet manifest rewritten for cf-proxy-ex.",
+                                LineType.Information
+                            );
+                            PrepareProcessStartInfo();
+                        }
+                        catch (CfProxyExWinGetManifestUnsupportedException ex)
+                        {
+                            manifest.Dispose();
+                            Line(
+                                "cf-proxy-ex manifest download does not apply to this package; using WinGet's normal download path: "
+                                    + ex.Message,
+                                LineType.Information
+                            );
+                            PrepareProcessStartInfo();
+                        }
+                        catch
+                        {
+                            manifest.Dispose();
+                            if (ReferenceEquals(_cfProxyManifest, manifest))
+                                _cfProxyManifest = null;
+                            throw;
+                        }
+                    }
+                    else if (result.Status is CfProxyExWinGetManifestStatus.Unsupported)
+                    {
+                        Line(
+                            "cf-proxy-ex manifest download does not apply to this package; using WinGet's normal download path: "
+                                + result.Message,
+                            LineType.Information
+                        );
+                        PrepareProcessStartInfo();
+                    }
+                    else
+                    {
+                        _cfProxyManifestChecked = false;
+                        Line(result.Message, LineType.Error);
+                        return OperationVeredict.Failure;
+                    }
+                }
+                catch (OperationCanceledException) when (CancellationToken.IsCancellationRequested)
+                {
+                    _cfProxyManifestChecked = false;
+                    Line("User has canceled the operation", LineType.Error);
+                    return OperationVeredict.Canceled;
+                }
+                catch (Exception ex)
+                {
+                    _cfProxyManifestChecked = false;
+                    Logger.Error("Could not prepare a cf-proxy-ex WinGet manifest:");
+                    Logger.Error(ex);
+                    Line(
+                        "The WinGet manifest could not be prepared for cf-proxy-ex: " + ex.Message,
+                        LineType.Error
+                    );
+                    return OperationVeredict.Failure;
+                }
+            }
+#endif
+
             if (WaitsForWindowsInstallerBeforeNextAttempt && !await WaitForWindowsInstallerAsync())
                 return OperationVeredict.Canceled;
 
@@ -513,6 +654,13 @@ namespace UniGetUI.PackageEngine.Operations
 
         protected override void OnRunCompleted()
         {
+#if WINDOWS
+            // Operation registries may keep a completed operation around for history and do not
+            // dispose it. Stop the local manifest server and remove its temporary files here.
+            _cfProxyManifest?.Dispose();
+            _cfProxyManifest = null;
+            _cfProxyManifestChecked = false;
+#endif
             _windowsInstallerBusyRetries = 0;
             WaitsForWindowsInstallerBeforeNextAttempt = false;
             base.OnRunCompleted();
@@ -578,6 +726,12 @@ namespace UniGetUI.PackageEngine.Operations
         /// </summary>
         private bool ShouldUseAgentBroker()
         {
+#if WINDOWS
+            // A manifest prepared for cf-proxy-ex is local to this process and cannot be
+            // executed by the remote Agent broker, so this operation must stay local.
+            if (_cfProxyManifest is not null)
+                return false;
+#endif
             // NOTE: Change this condition to enable agent broker by default when ready.
             // Currently opt-in via settings.
             bool eligible = IsBrokerEligible(Package);
@@ -2138,6 +2292,18 @@ namespace UniGetUI.PackageEngine.Operations
 
             return l;
         }
+
+#if WINDOWS
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _cfProxyManifest?.Dispose();
+                _cfProxyManifest = null;
+            }
+            base.Dispose(disposing);
+        }
+#endif
     }
 
     /*
