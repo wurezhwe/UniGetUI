@@ -138,7 +138,7 @@ public sealed class FeedListing<TItem>
         using var limited = new MemoryStream();
         try
         {
-            using var client = new HttpClient(CoreTools.GenericHttpClientParameters);
+            using var client = new HttpClient(CoreTools.CreateInstallerDownloadHttpClientHandler());
             client.DefaultRequestHeaders.UserAgent.ParseAdd(CoreData.UserAgentString);
             using var response = client.GetAsync(indexUrl, HttpCompletionOption.ResponseHeadersRead, deadline.Token)
                 .GetAwaiter().GetResult();

@@ -29,5 +29,6 @@ public sealed partial class Internet : UserControl, ISettingsPage
 
         CredentialsHolder.Content = vm.BuildCredentialsCard();
         ProxyCompatTableHolder.Content = vm.BuildProxyCompatTable();
+        CfProxyExPasswordHolder.Content = vm.BuildCfProxyExPasswordCard();
     }
 }

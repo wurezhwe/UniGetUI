@@ -20,14 +20,18 @@ public partial class InternetViewModel : ViewModelBase
     private TextBox? _usernameBox;
     private TextBox? _passwordBox;
     private ProgressBar? _savingIndicator;
+    private TextBox? _cfProxyExPasswordBox;
+    private ProgressBar? _cfProxyExSavingIndicator;
 
     [ObservableProperty] private bool _isProxyEnabled;
     [ObservableProperty] private bool _isProxyAuthEnabled;
+    [ObservableProperty] private bool _isCfProxyExEnabled;
 
     public InternetViewModel()
     {
         _isProxyEnabled = CoreSettings.Get(CoreSettings.K.EnableProxy);
         _isProxyAuthEnabled = CoreSettings.Get(CoreSettings.K.EnableProxyAuth);
+        _isCfProxyExEnabled = CoreSettings.Get(CoreSettings.K.EnableCfProxyEx);
     }
 
     public SettingsCard BuildCredentialsCard()
@@ -157,6 +161,41 @@ public partial class InternetViewModel : ViewModelBase
         return border;
     }
 
+    public SettingsCard BuildCfProxyExPasswordCard()
+    {
+        _cfProxyExSavingIndicator = new ProgressBar
+        {
+            IsIndeterminate = false,
+            Opacity = 0,
+            Margin = new Thickness(0, -8, 0, 0),
+        };
+
+        _cfProxyExPasswordBox = new TextBox
+        {
+            PlaceholderText = CoreTools.Translate("Password"),
+            MinWidth = 200,
+            PasswordChar = '●',
+            Text = CoreSettings.GetCfProxyExPassword(),
+        };
+        _cfProxyExPasswordBox.Classes.Add("search-field-standalone");
+        _cfProxyExPasswordBox.TextChanged += (_, _) => _ = SaveCfProxyExPasswordAsync();
+
+        var stack = new StackPanel { Orientation = Orientation.Vertical };
+        stack.Children.Add(_cfProxyExSavingIndicator);
+        stack.Children.Add(_cfProxyExPasswordBox);
+
+        return new SettingsCard
+        {
+            CornerRadius = new CornerRadius(0, 0, 8, 8),
+            BorderThickness = new Thickness(1, 0, 1, 1),
+            Header = CoreTools.Translate("cf-proxy-ex password"),
+            Description = CoreTools.Translate(
+                "Stored in the operating system credential vault. Leave blank if the proxy does not require a password."
+            ),
+            Content = stack,
+        };
+    }
+
     private static Border StatusBadge(string text, Color color) => new Border
     {
         CornerRadius = new CornerRadius(4),
@@ -186,6 +225,19 @@ public partial class InternetViewModel : ViewModelBase
         _savingIndicator.IsIndeterminate = false;
     }
 
+    private async Task SaveCfProxyExPasswordAsync()
+    {
+        if (_cfProxyExPasswordBox is null || _cfProxyExSavingIndicator is null) return;
+        _cfProxyExSavingIndicator.Opacity = 1;
+        _cfProxyExSavingIndicator.IsIndeterminate = true;
+        string p = _cfProxyExPasswordBox.Text ?? "";
+        await Task.Delay(500);
+        if ((_cfProxyExPasswordBox.Text ?? "") != p) return;
+        CoreSettings.SetCfProxyExPassword(p);
+        _cfProxyExSavingIndicator.Opacity = 0;
+        _cfProxyExSavingIndicator.IsIndeterminate = false;
+    }
+
     [RelayCommand]
     private void RefreshProxyEnabled()
     {
@@ -199,6 +251,10 @@ public partial class InternetViewModel : ViewModelBase
         IsProxyAuthEnabled = CoreSettings.Get(CoreSettings.K.EnableProxyAuth);
         ApplyProxyToProcess();
     }
+
+    [RelayCommand]
+    private void RefreshCfProxyExEnabled() =>
+        IsCfProxyExEnabled = CoreSettings.Get(CoreSettings.K.EnableCfProxyEx);
 
     [RelayCommand]
     private static void ApplyProxy() => ApplyProxyToProcess();

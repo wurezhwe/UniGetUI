@@ -149,7 +149,11 @@ internal static class AvaloniaPackageOperationHelper
         if (MainWindow.Instance is not { } win) return;
 
 #if WINDOWS
-        if (package.Manager is WinGet && Settings.Get(Settings.K.WinGetDownloadFullManifest))
+        if (
+            package.Manager is WinGet
+            && Settings.Get(Settings.K.WinGetDownloadFullManifest)
+            && !Settings.Get(Settings.K.EnableCfProxyEx)
+        )
         {
             await AskFolderAndDownloadWinGetManifestAsync(package, referral, win);
             return;
@@ -245,7 +249,9 @@ internal static class AvaloniaPackageOperationHelper
         var outputPath = folder?.TryGetLocalPath();
         if (outputPath is null) return;
 
-        bool fullManifest = Settings.Get(Settings.K.WinGetDownloadFullManifest);
+        bool fullManifest =
+            Settings.Get(Settings.K.WinGetDownloadFullManifest)
+            && !Settings.Get(Settings.K.EnableCfProxyEx);
         foreach (var pkg in eligible)
         {
             AbstractOperation op;

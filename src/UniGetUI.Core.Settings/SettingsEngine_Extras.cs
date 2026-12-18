@@ -79,6 +79,43 @@ public partial class Settings
         }
     }
 
+    private const string CF_PROXY_EX_RES_ID = "UniGetUI_cf_proxy_ex";
+    private const string CF_PROXY_EX_USERNAME = "cf-proxy-ex";
+
+    /// <summary>
+    /// The cf-proxy-ex password is kept out of the ordinary text settings and out of
+    /// configuration exports, next to the existing HTTP proxy credentials.
+    /// </summary>
+    public static string GetCfProxyExPassword()
+    {
+        try
+        {
+            return CoreCredentialStore.GetSecret(CF_PROXY_EX_RES_ID, CF_PROXY_EX_USERNAME) ?? "";
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Could not retrieve the cf-proxy-ex password");
+            Logger.Error(ex);
+            return "";
+        }
+    }
+
+    public static void SetCfProxyExPassword(string password)
+    {
+        try
+        {
+            if (password.Length == 0)
+                CoreCredentialStore.DeleteSecret(CF_PROXY_EX_RES_ID, CF_PROXY_EX_USERNAME);
+            else
+                CoreCredentialStore.SetSecret(CF_PROXY_EX_RES_ID, CF_PROXY_EX_USERNAME, password);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Cannot save the cf-proxy-ex password");
+            Logger.Error(ex);
+        }
+    }
+
     public static JsonSerializerOptions SerializationOptions = new()
     {
         AllowTrailingCommas = true,

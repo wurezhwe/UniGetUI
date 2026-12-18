@@ -673,6 +673,18 @@ internal sealed class SettingsPage : UserControl, ITuiPage
         }, () => Settings.Get(Settings.K.EnableProxy) && Settings.Get(Settings.K.EnableProxyAuth));
         Check("Wait for the device to be connected to the internet before attempting to do tasks that require internet connectivity.", Settings.K.DisableWaitForInternetConnection, inverted: true);
         _form.AddNote(CoreTools.Translate("Proxy changes are applied the next time UniGetUI starts."));
+        _form.AddHeader(CoreTools.Translate("cf-proxy-ex installer proxy"));
+        Check("Use cf-proxy-ex for installer downloads", Settings.K.EnableCfProxyEx);
+        _form.AddText(CoreTools.Translate("cf-proxy-ex URL"), () => Settings.GetValue(Settings.K.CfProxyExURL),
+            v => Settings.SetValue(Settings.K.CfProxyExURL, v.Trim()), "https://your-proxy.example/", () => Settings.Get(Settings.K.EnableCfProxyEx));
+        _form.AddButton(CoreTools.Translate("Set cf-proxy-ex password") + "…", async () =>
+        {
+            string? password = await TuiModal.ShowAsync(new PasswordDialog(CoreTools.Translate("cf-proxy-ex password"), CoreTools.Translate("Password:"))) as string;
+            if (password is null) return;
+            Settings.SetCfProxyExPassword(password);
+            TuiNotifications.Success(CoreTools.Translate("cf-proxy-ex password"), CoreTools.Translate("Password saved"));
+        }, () => Settings.Get(Settings.K.EnableCfProxyEx));
+        _form.AddNote(CoreTools.Translate("Only downloads handled by UniGetUI use this proxy. Commands run by package managers, such as WinGet install, must use the custom HTTP proxy instead."));
         _form.AddHeader(CoreTools.Translate("Proxy compatibility table"));
         foreach (var m in TuiEngine.Managers)
             _form.AddNote($"{m.DisplayName}: {m.Capabilities.SupportsProxy}{(m.Capabilities.SupportsProxyAuth ? " (+auth)" : "")}");

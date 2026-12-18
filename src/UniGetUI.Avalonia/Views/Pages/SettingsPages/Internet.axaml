@@ -51,6 +51,36 @@
 
             <ContentControl x:Name="ProxyCompatTableHolder"/>
 
+            <settings:TranslatedTextBlock Text="cf-proxy-ex installer proxy"
+                                          FontSize="14"
+                                          FontWeight="SemiBold"
+                                          Margin="44,32,4,8"
+                                          automation:AutomationProperties.HeadingLevel="2"/>
+
+            <settings:CheckboxCard x:Name="CfProxyExCard"
+                                   SettingName="EnableCfProxyEx"
+                                   Text="{t:Translate Use cf-proxy-ex for installer downloads}"
+                                   Description="{t:Translate Text='A URL-prefix proxy for GitHub and other HTTP downloads. This is separate from the custom HTTP proxy above.'}"
+                                   StateChangedCommand="{Binding RefreshCfProxyExEnabledCommand}"
+                                   CornerRadius="8,8,0,0"/>
+
+            <settings:TextboxCard x:Name="CfProxyExURLCard"
+                                  SettingName="CfProxyExURL"
+                                  Text="{t:Translate cf-proxy-ex URL}"
+                                  Placeholder="{t:Translate https://your-proxy.example/}"
+                                  HelpUrl="https://github.com/1234567Yang/cf-proxy-ex"
+                                  BorderThickness="1,0,1,1"
+                                  IsEnabled="{Binding IsCfProxyExEnabled}"/>
+
+            <ContentControl x:Name="CfProxyExPasswordHolder"
+                            IsEnabled="{Binding IsCfProxyExEnabled}"/>
+
+            <TextBlock Text="{t:Translate Text='Only downloads handled by UniGetUI use this proxy. Commands run by package managers, such as WinGet install, must use the custom HTTP proxy above instead.'}"
+                       TextWrapping="Wrap"
+                       Opacity="0.7"
+                       FontSize="12"
+                       Margin="44,8,4,0"/>
+
             <settings:TranslatedTextBlock Text="Other settings"
                                           FontSize="14"
                                           FontWeight="SemiBold"

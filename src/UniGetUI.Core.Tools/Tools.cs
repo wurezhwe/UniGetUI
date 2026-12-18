@@ -50,6 +50,32 @@ namespace UniGetUI.Core.Tools
             }
         }
 
+        /// <summary>
+        /// The handler for installer downloads and installer feed reads. When cf-proxy-ex
+        /// is enabled it maps each download URL to the proxy's URL-prefix form; all other
+        /// HTTP clients keep using <see cref="GenericHttpClientParameters"/>.
+        /// </summary>
+        public static HttpClientHandler CreateInstallerDownloadHttpClientHandler()
+        {
+            if (!Settings.Get(Settings.K.EnableCfProxyEx))
+                return GenericHttpClientParameters;
+
+            try
+            {
+                return CfProxyEx.CreateHttpClientHandler(
+                    Settings.GetValue(Settings.K.CfProxyExURL),
+                    Settings.GetCfProxyExPassword()
+                );
+            }
+            catch (FormatException)
+            {
+                throw new InvalidOperationException(
+                    "cf-proxy-ex is enabled, but its URL is not a valid http:// or https:// "
+                        + "site URL. Set a valid URL in Internet settings."
+                );
+            }
+        }
+
         private static LanguageEngine LanguageEngine = new();
 
         static CoreTools()
@@ -503,7 +529,7 @@ namespace UniGetUI.Core.Tools
 
             try
             {
-                using HttpClient client = new(CoreTools.GenericHttpClientParameters);
+                using HttpClient client = new(CoreTools.CreateInstallerDownloadHttpClientHandler());
                 using var request = new HttpRequestMessage(HttpMethod.Head, url);
                 using HttpResponseMessage response = client.Send(request);
                 return response.Content.Headers.ContentLength ?? 0;
@@ -524,7 +550,7 @@ namespace UniGetUI.Core.Tools
                 if (url.IsFile)
                     return Path.GetFileName(url.LocalPath);
 
-                var handler = CoreTools.GenericHttpClientParameters;
+                var handler = CoreTools.CreateInstallerDownloadHttpClientHandler();
                 handler.AllowAutoRedirect = false;
                 using HttpClient client = new(handler);
                 using var request = new HttpRequestMessage(HttpMethod.Head, url);

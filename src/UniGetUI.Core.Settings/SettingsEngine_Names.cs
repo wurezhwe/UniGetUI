@@ -6,6 +6,8 @@ public static partial class Settings
     {
         EnableProxy,
         EnableProxyAuth,
+        EnableCfProxyEx,
+        CfProxyExURL,
         DisableWaitForInternetConnection,
         IconDataBaseURL,
         DisableLangAutoUpdater,
@@ -252,6 +254,8 @@ public static partial class Settings
             K.DisablePackageIllustrations => "DisablePackageIllustrations",
             K.ProxyURL => "ProxyURL",
             K.ProxyUsername => "ProxyUsername",
+            K.EnableCfProxyEx => "EnableCfProxyEx",
+            K.CfProxyExURL => "CfProxyExURL",
             K.PreferredLanguage => "PreferredLanguage",
             K.DefaultVcpkgTriplet => "DefaultVcpkgTriplet",
             K.UpdatesCheckInterval => "UpdatesCheckInterval",

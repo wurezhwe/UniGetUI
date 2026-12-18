@@ -86,7 +86,7 @@ public class DownloadOperation : AbstractOperation
 
     internal static HttpClientHandler CreateDownloadHandler()
     {
-        HttpClientHandler handler = CoreTools.GenericHttpClientParameters;
+        HttpClientHandler handler = CoreTools.CreateInstallerDownloadHttpClientHandler();
         handler.AutomaticDecompression = DecompressionMethods.None;
         return handler;
     }
