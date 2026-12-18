@@ -310,6 +310,7 @@ public sealed class CfProxyExTests : IDisposable
     public void EnabledFactoryFailsClearlyInsteadOfBypassingAnInvalidProxyUrl()
     {
         Settings.Set(Settings.K.EnableCfProxyEx, true);
+        Settings.Set(Settings.K.DisableCfProxyExAutoRegion, true);
         InvalidOperationException missingUrl = Assert.Throws<InvalidOperationException>(
             CoreTools.CreateInstallerDownloadHttpClientHandler
         );

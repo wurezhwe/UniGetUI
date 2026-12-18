@@ -499,78 +499,93 @@ namespace UniGetUI.PackageEngine.Operations
                 _cfProxyManifestChecked = true;
                 try
                 {
-                    CfProxyExWinGetManifestResult result = await CfProxyExWinGetManifest
-                        .PrepareAsync(
-                            Package,
-                            Options,
-                            CommandRole,
-                            message => Line(message, LineType.Information),
-                            CancellationToken
-                        )
-                        .ConfigureAwait(false);
                     if (
-                        result.Status is CfProxyExWinGetManifestStatus.Prepared
-                        && result.Manifest is not null
+                        !await CfProxyExRegionRouting
+                            .ShouldUseProxyAsync(CancellationToken)
+                            .ConfigureAwait(false)
                     )
                     {
-                        CfProxyExWinGetManifest manifest = result.Manifest;
-                        try
-                        {
-                            WinGet winget = (WinGet)Package.Manager;
-                            IReadOnlyList<string> selectionArguments =
-                                WinGetPkgOperationHelper.GetCfProxyManifestSelectionArguments(
-                                    Package,
-                                    Options,
-                                    CommandRole
-                                );
-                            await manifest
-                                .PrepareSelectedInstallerAsync(
-                                    winget.Status.ExecutablePath,
-                                    winget.Status.ExecutableCallArgs,
-                                    selectionArguments,
-                                    message => Line(message, LineType.Information),
-                                    CancellationToken
-                                )
-                                .ConfigureAwait(false);
-                            _cfProxyManifest = manifest;
-                            Line(
-                                $"Installing {Package.Id} from the WinGet manifest rewritten for cf-proxy-ex.",
-                                LineType.Information
-                            );
-                            PrepareProcessStartInfo();
-                        }
-                        catch (CfProxyExWinGetManifestUnsupportedException ex)
-                        {
-                            manifest.Dispose();
-                            Line(
-                                "cf-proxy-ex manifest download does not apply to this package; using WinGet's normal download path: "
-                                    + ex.Message,
-                                LineType.Information
-                            );
-                            PrepareProcessStartInfo();
-                        }
-                        catch
-                        {
-                            manifest.Dispose();
-                            if (ReferenceEquals(_cfProxyManifest, manifest))
-                                _cfProxyManifest = null;
-                            throw;
-                        }
-                    }
-                    else if (result.Status is CfProxyExWinGetManifestStatus.Unsupported)
-                    {
                         Line(
-                            "cf-proxy-ex manifest download does not apply to this package; using WinGet's normal download path: "
-                                + result.Message,
+                            $"cf-proxy-ex automatic region routing selected direct WinGet downloads for {Package.Id}.",
                             LineType.Information
                         );
                         PrepareProcessStartInfo();
                     }
                     else
                     {
-                        _cfProxyManifestChecked = false;
-                        Line(result.Message, LineType.Error);
-                        return OperationVeredict.Failure;
+                        CfProxyExWinGetManifestResult result = await CfProxyExWinGetManifest
+                            .PrepareAsync(
+                                Package,
+                                Options,
+                                CommandRole,
+                                message => Line(message, LineType.Information),
+                                CancellationToken
+                            )
+                            .ConfigureAwait(false);
+                        if (
+                            result.Status is CfProxyExWinGetManifestStatus.Prepared
+                            && result.Manifest is not null
+                        )
+                        {
+                            CfProxyExWinGetManifest manifest = result.Manifest;
+                            try
+                            {
+                                WinGet winget = (WinGet)Package.Manager;
+                                IReadOnlyList<string> selectionArguments =
+                                    WinGetPkgOperationHelper.GetCfProxyManifestSelectionArguments(
+                                        Package,
+                                        Options,
+                                        CommandRole
+                                    );
+                                await manifest
+                                    .PrepareSelectedInstallerAsync(
+                                        winget.Status.ExecutablePath,
+                                        winget.Status.ExecutableCallArgs,
+                                        selectionArguments,
+                                        message => Line(message, LineType.Information),
+                                        CancellationToken
+                                    )
+                                    .ConfigureAwait(false);
+                                _cfProxyManifest = manifest;
+                                Line(
+                                    $"Installing {Package.Id} from the WinGet manifest rewritten for cf-proxy-ex.",
+                                    LineType.Information
+                                );
+                                PrepareProcessStartInfo();
+                            }
+                            catch (CfProxyExWinGetManifestUnsupportedException ex)
+                            {
+                                manifest.Dispose();
+                                Line(
+                                    "cf-proxy-ex manifest download does not apply to this package; using WinGet's normal download path: "
+                                        + ex.Message,
+                                    LineType.Information
+                                );
+                                PrepareProcessStartInfo();
+                            }
+                            catch
+                            {
+                                manifest.Dispose();
+                                if (ReferenceEquals(_cfProxyManifest, manifest))
+                                    _cfProxyManifest = null;
+                                throw;
+                            }
+                        }
+                        else if (result.Status is CfProxyExWinGetManifestStatus.Unsupported)
+                        {
+                            Line(
+                                "cf-proxy-ex manifest download does not apply to this package; using WinGet's normal download path: "
+                                    + result.Message,
+                                LineType.Information
+                            );
+                            PrepareProcessStartInfo();
+                        }
+                        else
+                        {
+                            _cfProxyManifestChecked = false;
+                            Line(result.Message, LineType.Error);
+                            return OperationVeredict.Failure;
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (CancellationToken.IsCancellationRequested)

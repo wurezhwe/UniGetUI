@@ -118,6 +118,7 @@ public static class SettingsSearchIndex
         new("Use cf-proxy-ex for WinGet and installer downloads", ["cf-proxy-ex", "proxy", "winget", "installer", "download"], typeof(Internet), "CfProxyExCard"),
         new("cf-proxy-ex URL", ["cf-proxy-ex", "proxy url"], typeof(Internet), "CfProxyExURLCard"),
         new("cf-proxy-ex password", ["cf-proxy-ex", "proxy password"], typeof(Internet), "CfProxyExPasswordHolder"),
+        new("Automatically switch cf-proxy-ex by region", ["cf-proxy-ex", "region", "country", "automatic", "china"], typeof(Internet), "CfProxyExAutoRegionCard"),
         new("Wait for the device to be connected to the internet before attempting to do tasks that require internet connectivity.", ["wait for internet", "connection"], typeof(Internet), "InternetOtherCard"),
         new("Internet connection settings", ["internet", "proxy"], typeof(Internet), null),
 

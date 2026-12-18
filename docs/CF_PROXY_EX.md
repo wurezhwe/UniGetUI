@@ -17,9 +17,29 @@ other applications' HTTPS connections.
    URL only: do not append a target URL, query string or fragment.
 4. Enter the deployment's password if it uses one. In the terminal UI, use
    **Set cf-proxy-ex password…**.
+5. **Automatically switch cf-proxy-ex by region** is enabled by default: downloads go directly
+   from mainland China and use cf-proxy-ex from other regions. Disable it to always use
+   cf-proxy-ex whenever the master switch is on.
 
 The password is stored in the operating system credential vault and is not included in
 settings exports. The URL and enable switch are ordinary settings.
+
+## Automatic region routing
+
+When **Automatically switch cf-proxy-ex by region** is enabled (the default), UniGetUI checks
+the current public egress country before an installer download or a WinGet manifest
+install/update:
+
+- Mainland China (`CN`): downloads go directly, without cf-proxy-ex.
+- Any other country or region: downloads go through cf-proxy-ex.
+- If the country cannot be determined (for example all probes fail), cf-proxy-ex is used so
+  traffic is not silently bypassed.
+
+The check queries `api.country.is`, `ipwho.is` and `api.ip.sb/geoip` directly (through the
+ordinary custom HTTP proxy setting, if one is configured), not through cf-proxy-ex. Results are
+cached for five minutes; a failed detection is retried after 30 seconds. The decision applies
+to the same direct installer downloads and WinGet manifest flows described above. Disabling
+the option keeps the manual behavior: cf-proxy-ex is used whenever the master switch is on.
 
 ## Direct installer downloads
 

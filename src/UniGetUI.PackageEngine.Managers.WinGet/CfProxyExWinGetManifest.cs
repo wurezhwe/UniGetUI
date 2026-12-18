@@ -441,7 +441,7 @@ internal sealed class CfProxyExWinGetManifest : IDisposable
         CancellationToken cancellationToken
     )
     {
-        using HttpClient client = new(CoreTools.CreateInstallerDownloadHttpClientHandler())
+        using HttpClient client = new(CoreTools.CreateCfProxyExHttpClientHandler())
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };
@@ -537,7 +537,7 @@ internal sealed class CfProxyExWinGetManifest : IDisposable
         CancellationToken cancellationToken
     )
     {
-        using HttpClient client = new(CoreTools.CreateInstallerDownloadHttpClientHandler())
+        using HttpClient client = new(CoreTools.CreateCfProxyExHttpClientHandler())
         {
             Timeout = ApiTimeout,
         };
@@ -647,7 +647,7 @@ internal sealed class CfProxyExWinGetManifest : IDisposable
         CancellationToken cancellationToken
     )
     {
-        using HttpClient client = new(CoreTools.CreateInstallerDownloadHttpClientHandler())
+        using HttpClient client = new(CoreTools.CreateCfProxyExHttpClientHandler())
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };
@@ -1047,7 +1047,7 @@ internal sealed class CfProxyExWinGetManifest : IDisposable
         CancellationToken cancellationToken
     )
     {
-        using HttpClientHandler handler = CoreTools.CreateInstallerDownloadHttpClientHandler();
+        using HttpClientHandler handler = CoreTools.CreateCfProxyExHttpClientHandler();
         handler.AutomaticDecompression = DecompressionMethods.None;
         using HttpClient client = new(handler, disposeHandler: true)
         {
@@ -1407,7 +1407,7 @@ internal sealed class CfProxyExManifestFileServer : IDisposable
     {
         try
         {
-            using HttpClientHandler handler = CoreTools.CreateInstallerDownloadHttpClientHandler();
+            using HttpClientHandler handler = CoreTools.CreateCfProxyExHttpClientHandler();
             handler.AutomaticDecompression = DecompressionMethods.None;
             using HttpClient client = new(handler, disposeHandler: true)
             {

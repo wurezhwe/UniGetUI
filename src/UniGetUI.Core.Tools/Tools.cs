@@ -51,15 +51,11 @@ namespace UniGetUI.Core.Tools
         }
 
         /// <summary>
-        /// The handler for installer downloads and installer feed reads. When cf-proxy-ex
-        /// is enabled it maps each download URL to the proxy's URL-prefix form; all other
-        /// HTTP clients keep using <see cref="GenericHttpClientParameters"/>.
+        /// Creates a cf-proxy-ex handler from the current settings without re-checking the
+        /// region decision. Used by flows that have already decided to use cf-proxy-ex.
         /// </summary>
-        public static HttpClientHandler CreateInstallerDownloadHttpClientHandler()
+        public static HttpClientHandler CreateCfProxyExHttpClientHandler()
         {
-            if (!Settings.Get(Settings.K.EnableCfProxyEx))
-                return GenericHttpClientParameters;
-
             try
             {
                 return CfProxyEx.CreateHttpClientHandler(
@@ -74,6 +70,20 @@ namespace UniGetUI.Core.Tools
                         + "site URL. Set a valid URL in Internet settings."
                 );
             }
+        }
+
+        /// <summary>
+        /// The handler for installer downloads and installer feed reads. When cf-proxy-ex
+        /// is enabled (or selected by automatic region routing) it maps each download URL to
+        /// the proxy's URL-prefix form; all other HTTP clients keep using
+        /// <see cref="GenericHttpClientParameters"/>.
+        /// </summary>
+        public static HttpClientHandler CreateInstallerDownloadHttpClientHandler()
+        {
+            if (!CfProxyExRegionRouting.ShouldUseProxy())
+                return GenericHttpClientParameters;
+
+            return CreateCfProxyExHttpClientHandler();
         }
 
         private static LanguageEngine LanguageEngine = new();

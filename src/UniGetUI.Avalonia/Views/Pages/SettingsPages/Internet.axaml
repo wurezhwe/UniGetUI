@@ -75,6 +75,15 @@
             <ContentControl x:Name="CfProxyExPasswordHolder"
                             IsEnabled="{Binding IsCfProxyExEnabled}"/>
 
+            <settings:CheckboxCard x:Name="CfProxyExAutoRegionCard"
+                                   SettingName="DisableCfProxyExAutoRegion"
+                                   Text="{t:Translate Automatically switch cf-proxy-ex by region}"
+                                   Description="{t:Translate Text='Mainland China egress IPs download directly; other regions use cf-proxy-ex. If the region cannot be determined, cf-proxy-ex is used.'}"
+                                   BorderThickness="1"
+                                   CornerRadius="8"
+                                   Margin="0,8,0,0"
+                                   IsEnabled="{Binding IsCfProxyExEnabled}"/>
+
             <TextBlock Text="{t:Translate Text='WinGet community-repository installs and updates use a temporary rewritten manifest and local file server while cf-proxy-ex is enabled. Original installer hashes and signatures are not verified on that path; download trust relies on the configured proxy site. Unsupported manifests use WinGet normally.'}"
                        TextWrapping="Wrap"
                        Opacity="0.7"
