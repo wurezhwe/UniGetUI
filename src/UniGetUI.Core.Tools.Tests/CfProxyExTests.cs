@@ -312,13 +312,13 @@ public sealed class CfProxyExTests : IDisposable
         Settings.Set(Settings.K.EnableCfProxyEx, true);
         Settings.Set(Settings.K.DisableCfProxyExAutoRegion, true);
         InvalidOperationException missingUrl = Assert.Throws<InvalidOperationException>(
-            () => CoreTools.CreateInstallerDownloadHttpClientHandler()
+            CoreTools.CreateInstallerDownloadHttpClientHandler
         );
         Assert.Contains("not a valid", missingUrl.Message);
 
         Settings.SetValue(Settings.K.CfProxyExURL, "not-a-url");
         InvalidOperationException invalidUrl = Assert.Throws<InvalidOperationException>(
-            () => CoreTools.CreateInstallerDownloadHttpClientHandler()
+            CoreTools.CreateInstallerDownloadHttpClientHandler
         );
         Assert.Contains("not a valid", invalidUrl.Message);
     }

@@ -12,8 +12,7 @@ namespace UniGetUI.Tui.FakeData;
 /// </summary>
 internal sealed class FakeDownloadOperation(IPackage package, string downloadPath) : DownloadOperation(package, downloadPath)
 {
-    protected override HttpClient CreateHttpClient(Uri targetUri) =>
-        new(new FakeInstallerHandler());
+    protected override HttpClient CreateHttpClient() => new(new FakeInstallerHandler());
 
     internal static byte[] PlaceholderInstaller(Uri? installerUrl)
     {

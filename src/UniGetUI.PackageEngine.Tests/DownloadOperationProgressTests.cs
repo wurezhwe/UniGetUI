@@ -88,7 +88,7 @@ public sealed class DownloadOperationProgressTests
     {
         private readonly HttpMessageHandler _handler = handler;
 
-        protected override HttpClient CreateHttpClient(Uri targetUri) =>
+        protected override HttpClient CreateHttpClient() =>
             new(_handler, disposeHandler: false);
 
         public SignatureCheck? Signature { get; set; }

@@ -675,7 +675,7 @@ internal sealed class SettingsPage : UserControl, ITuiPage
         _form.AddNote(CoreTools.Translate("Proxy changes are applied the next time UniGetUI starts."));
         _form.AddHeader(CoreTools.Translate("cf-proxy-ex installer proxy"));
         Check("Use cf-proxy-ex for WinGet and installer downloads", Settings.K.EnableCfProxyEx);
-        Check("Automatically switch cf-proxy-ex by region (mainland China non-GitHub direct; GitHub and other regions through cf-proxy-ex)", Settings.K.DisableCfProxyExAutoRegion, inverted: true);
+        Check("Automatically switch cf-proxy-ex by region (mainland China direct, other regions through cf-proxy-ex)", Settings.K.DisableCfProxyExAutoRegion, inverted: true);
         _form.AddText(CoreTools.Translate("cf-proxy-ex URL"), () => Settings.GetValue(Settings.K.CfProxyExURL),
             v => Settings.SetValue(Settings.K.CfProxyExURL, v.Trim()), "https://your-proxy.example/", () => Settings.Get(Settings.K.EnableCfProxyEx));
         _form.AddButton(CoreTools.Translate("Set cf-proxy-ex password") + "…", async () =>

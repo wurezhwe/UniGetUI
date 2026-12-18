@@ -107,62 +107,6 @@ public sealed class CfProxyExRegionRoutingTests : IDisposable
         Assert.Equal(1, calls);
     }
 
-    [Theory]
-    [InlineData("github.com", true)]
-    [InlineData("api.github.com", true)]
-    [InlineData("raw.githubusercontent.com", true)]
-    [InlineData("objects.githubusercontent.com", true)]
-    [InlineData("release-assets.githubusercontent.com", true)]
-    [InlineData("downloads.example.com", false)]
-    [InlineData("github.com.evil.example", false)]
-    public void RecognizesGitHubInstallerHosts(string host, bool expected) =>
-        Assert.Equal(expected, CfProxyExRegionRouting.IsGitHubHost(host));
-
-    [Fact]
-    public async Task MainlandAutoModeStillProxiesGitHubTargets()
-    {
-        Settings.Set(Settings.K.EnableCfProxyEx, true);
-        Settings.Set(Settings.K.DisableCfProxyExAutoRegion, false);
-        CfProxyExRegionRouting.CountryCodeProviderOverride = _ =>
-            Task.FromResult<string?>("CN");
-
-        Assert.True(
-            await CfProxyExRegionRouting.ShouldUseProxyForUriAsync(
-                new Uri("https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.6.0/setup.exe")
-            )
-        );
-        Assert.True(
-            await CfProxyExRegionRouting.ShouldUseProxyForUriAsync(
-                new Uri("https://objects.githubusercontent.com/github-production-release-asset/file.exe")
-            )
-        );
-        Assert.False(
-            await CfProxyExRegionRouting.ShouldUseProxyForUriAsync(
-                new Uri("https://downloads.example.com/setup.exe")
-            )
-        );
-    }
-
-    [Fact]
-    public async Task NonMainlandAutoModeProxiesEveryTargetHost()
-    {
-        Settings.Set(Settings.K.EnableCfProxyEx, true);
-        Settings.Set(Settings.K.DisableCfProxyExAutoRegion, false);
-        CfProxyExRegionRouting.CountryCodeProviderOverride = _ =>
-            Task.FromResult<string?>("US");
-
-        Assert.True(
-            await CfProxyExRegionRouting.ShouldUseProxyForUriAsync(
-                new Uri("https://downloads.example.com/setup.exe")
-            )
-        );
-        Assert.True(
-            await CfProxyExRegionRouting.ShouldUseProxyForUriAsync(
-                new Uri("https://github.com/owner/repo/releases/download/v1/setup.exe")
-            )
-        );
-    }
-
     [Fact]
     public void FactoryFollowsRegionDecisionAndForcedFactoryAlwaysUsesCfProxyEx()
     {
@@ -183,30 +127,6 @@ public sealed class CfProxyExRegionRoutingTests : IDisposable
 
         using HttpClientHandler forced = CoreTools.CreateCfProxyExHttpClientHandler();
         Assert.IsType<CfProxyExHttpClientHandler>(forced);
-    }
-
-    [Fact]
-    public void TargetAwareFactoryUsesProxyForGitHubEvenOnMainland()
-    {
-        Settings.Set(Settings.K.EnableCfProxyEx, true);
-        Settings.Set(Settings.K.DisableCfProxyExAutoRegion, false);
-        Settings.SetValue(Settings.K.CfProxyExURL, "http://proxy.example/");
-        CfProxyExRegionRouting.CountryCodeProviderOverride = _ =>
-            Task.FromResult<string?>("CN");
-
-        using (
-            HttpClientHandler github = CoreTools.CreateInstallerDownloadHttpClientHandler(
-                new Uri("https://github.com/owner/repo/releases/download/v1/setup.exe")
-            )
-        )
-            Assert.IsType<CfProxyExHttpClientHandler>(github);
-
-        using (
-            HttpClientHandler other = CoreTools.CreateInstallerDownloadHttpClientHandler(
-                new Uri("https://downloads.example.com/setup.exe")
-            )
-        )
-            Assert.IsNotType<CfProxyExHttpClientHandler>(other);
     }
 
     [Fact]

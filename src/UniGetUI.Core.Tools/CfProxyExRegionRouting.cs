@@ -22,14 +22,6 @@ public static class CfProxyExRegionRouting
         new("https://ipwho.is/"),
         new("https://api.ip.sb/geoip"),
     ];
-    private static readonly string[] GitHubHostSuffixes =
-    [
-        "github.com",
-        "githubusercontent.com",
-        "githubassets.com",
-        "github.io",
-        "ghcr.io",
-    ];
 
     private static readonly object CacheLock = new();
     private static string? _cachedCountryCode;
@@ -65,40 +57,6 @@ public static class CfProxyExRegionRouting
 
         string? countryCode = await GetCountryCodeAsync(cancellationToken).ConfigureAwait(false);
         return countryCode is null || !IsMainlandChina(countryCode);
-    }
-
-    /// <summary>
-    /// Decides for one concrete target URL. In automatic mode GitHub-hosted files always use
-    /// cf-proxy-ex, because direct GitHub downloads are unreliable from mainland China.
-    /// Other hosts follow the egress-country decision.
-    /// </summary>
-    public static async Task<bool> ShouldUseProxyForUriAsync(
-        Uri targetUri,
-        CancellationToken cancellationToken = default
-    )
-    {
-        ArgumentNullException.ThrowIfNull(targetUri);
-        if (!Settings.Get(Settings.K.EnableCfProxyEx))
-            return false;
-        if (Settings.Get(Settings.K.DisableCfProxyExAutoRegion))
-            return true;
-        if (IsGitHubHost(targetUri.Host))
-            return true;
-        return await ShouldUseProxyAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    public static bool ShouldUseProxyForUri(Uri targetUri) =>
-        ShouldUseProxyForUriAsync(targetUri, CancellationToken.None).GetAwaiter().GetResult();
-
-    public static bool IsGitHubHost(string? host)
-    {
-        if (string.IsNullOrWhiteSpace(host))
-            return false;
-        string normalized = host.Trim().TrimEnd('.').ToLowerInvariant();
-        return GitHubHostSuffixes.Any(suffix =>
-            normalized.Equals(suffix, StringComparison.Ordinal)
-            || normalized.EndsWith("." + suffix, StringComparison.Ordinal)
-        );
     }
 
     internal static bool IsMainlandChina(string? countryCode) =>
